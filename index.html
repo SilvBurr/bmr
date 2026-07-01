@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Calorie Needs Calculator</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    background:#FFF8F0;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    padding:20px;
+}
+
+.container{
+    width:100%;
+    max-width:550px;
+    background:#ffffff;
+    border-radius:15px;
+    padding:30px;
+    box-shadow:0 8px 20px rgba(0,0,0,.15);
+}
+
+h1{
+    text-align:center;
+    color:#8B0000;
+    margin-bottom:10px;
+}
+
+.subtitle{
+    text-align:center;
+    color:#666;
+    margin-bottom:25px;
+}
+
+form{
+    display:flex;
+    flex-direction:column;
+    gap:15px;
+}
+
+label{
+    font-weight:bold;
+    color:#8B0000;
+}
+
+input,
+select{
+    padding:12px;
+    border:2px solid #D4AF37;
+    border-radius:8px;
+    font-size:16px;
+}
+
+input:focus,
+select:focus{
+    outline:none;
+    border-color:#B22222;
+}
+
+button{
+    padding:14px;
+    background:#B22222;
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:18px;
+    transition:.3s;
+}
+
+button:hover{
+    background:#8B0000;
+}
+
+.hidden{
+    display:none;
+}
+
+#resultCard{
+    margin-top:25px;
+    padding:20px;
+    border-radius:10px;
+    color:#fff;
+}
+
+#history{
+    margin-top:30px;
+}
+
+#history h2{
+    color:#8B0000;
+    margin-bottom:10px;
+}
+
+#history ul{
+    list-style:none;
+}
+
+#history li{
+    background:#FAEBD7;
+    padding:10px;
+    border-left:5px solid #B22222;
+    border-radius:5px;
+    margin-bottom:10px;
+}
+
+@media(max-width:600px){
+.container{
+    padding:20px;
+}
+button{
+    width:100%;
+}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🍎 Daily Calorie Needs Calculator</h1>
+<p class="subtitle">Estimate the calories your body needs each day.</p>
+
+<form id="calorieForm">
+
+<label>Full Name</label>
+<input type="text" id="name">
+
+<label>Age</label>
+<input type="number" id="age" min="1" max="120">
+
+<label>Sex</label>
+<select id="sex">
+<option value="">Select</option>
+<option>Male</option>
+<option>Female</option>
+</select>
+
+<label>Weight (kg)</label>
+<input type="number" id="weight">
+
+<label>Height (cm)</label>
+<input type="number" id="height">
+
+<label>Activity Level</label>
+<select id="activity">
+<option value="">Select</option>
+<option value="1.2">Sedentary (Little or no exercise)</option>
+<option value="1.375">Light Exercise (1-3 days/week)</option>
+<option value="1.55">Moderate Exercise (3-5 days/week)</option>
+<option value="1.725">Very Active (6-7 days/week)</option>
+<option value="1.9">Extra Active (Physical job)</option>
+</select>
+
+<button type="submit">Calculate Calories</button>
+
+</form>
+
+<section id="resultCard" class="hidden"></section>
+
+<section id="history">
+<h2>Recent Calculations</h2>
+<ul id="historyList"></ul>
+</section>
+
+</div>
+
+<script>
+
+
+
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzZAlTXME68_akQ9TUuHPvtNjKmBLydrgpk5PSMh7FI7T2Sd1DLO4SttpJy1V3cXHop/exec";
+
+
+
+const historyData=[];
+
+document.getElementById("calorieForm").addEventListener("submit",function(e){
+
+e.preventDefault();
+
+const name=document.getElementById("name").value.trim();
+const age=parseInt(document.getElementById("age").value);
+const sex=document.getElementById("sex").value;
+const weight=parseFloat(document.getElementById("weight").value);
+const height=parseFloat(document.getElementById("height").value);
+const activity=parseFloat(document.getElementById("activity").value);
+
+// Loop Validation
+const fields=["name","age","sex","weight","height","activity"];
+
+for(let field of fields){
+
+if(document.getElementById(field).value===""){
+alert("Please complete all fields.");
+return;
+}
+
+}
+
+// if-else validation
+if(!name || isNaN(age) || isNaN(weight) || isNaN(height) || isNaN(activity)){
+alert("Please enter valid information.");
+return;
+}
+
+// BMR
+let bmr;
+
+if(sex==="Male"){
+bmr=(10*weight)+(6.25*height)-(5*age)+5;
+}else{
+bmr=(10*weight)+(6.25*height)-(5*age)-161;
+}
+
+const calories=Math.round(bmr*activity);
+
+let category;
+let message;
+let color;
+
+// switch-case
+switch(true){
+
+case calories<1800:
+category="Low Calorie Requirement";
+color="#5DADE2";
+message="Your body requires fewer calories than average.";
+break;
+
+case calories<2500:
+category="Average Requirement";
+color="#58D68D";
+message="Maintain a balanced diet.";
+break;
+
+case calories<3200:
+category="High Requirement";
+color="#F5B041";
+message="Your activity level requires more energy.";
+break;
+
+default:
+category="Very High Requirement";
+color="#EC7063";
+message="You have very high energy needs.";
+
+}
+
+const lose=calories-500;
+const maintain=calories;
+const gain=calories+500;
+
+showResult(name,age,sex,calories,category,message,color,lose,maintain,gain);
+
+recordSubmission(name,calories,category);
+
+// SAVE TO GOOGLE SHEETS
+saveToGoogleSheets(
+name,
+age,
+sex,
+weight,
+height,
+activity,
+Math.round(bmr),
+calories,
+category
+);
+
+});
+
+function showResult(name,age,sex,calories,category,message,color,lose,maintain,gain){
+
+const card=document.getElementById("resultCard");
+
+card.classList.remove("hidden");
+card.style.background=color;
+
+card.innerHTML=`
+
+<h2>Hello, ${name}!</h2>
+
+<p><strong>Age:</strong> ${age}</p>
+<p><strong>Sex:</strong> ${sex}</p>
+<p><strong>Estimated Calories:</strong> ${calories} kcal/day</p>
+<p><strong>Category:</strong> ${category}</p>
+
+<br>
+
+<p>${message}</p>
+
+<hr style="margin:15px 0;">
+
+<h3>Suggested Goals</h3>
+
+<p>🥗 Weight Loss: <strong>${lose} kcal/day</strong></p>
+<p>⚖️ Maintain Weight: <strong>${maintain} kcal/day</strong></p>
+<p>💪 Weight Gain: <strong>${gain} kcal/day</strong></p>
+
+`;
+
+}
+
+function recordSubmission(name,calories,category){
+
+historyData.push({
+name,
+calories,
+category
+});
+
+const history=document.getElementById("historyList");
+history.innerHTML="";
+
+for(let person of historyData){
+
+history.innerHTML+=`
+
+<li>
+<strong>${person.name}</strong><br>
+${person.calories} kcal/day<br>
+${person.category}
+</li>
+
+`;
+
+}
+
+}
+
+// ===========================
+// GOOGLE SHEETS
+// ===========================
+
+function saveToGoogleSheets(name,age,sex,weight,height,activity,bmr,calories,category){
+
+fetch(WEB_APP_URL,{
+
+method:"POST",
+
+headers:{
+"Content-Type":"text/plain;charset=utf-8"
+},
+
+body:JSON.stringify({
+
+name:name,
+age:age,
+sex:sex,
+weight:weight,
+height:height,
+activity:activity,
+bmr:bmr,
+calories:calories,
+category:category,
+timestamp:new Date().toLocaleString()
+
+})
+
+})
+.then(response=>response.json())
+.then(data=>{
+
+console.log("Saved to Google Sheets",data);
+
+})
+.catch(error=>{
+
+console.error("Error:",error);
+
+});
+
+}
+
+</script>
+
+</body>
+</html>
